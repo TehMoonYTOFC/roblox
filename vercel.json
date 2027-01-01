@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/astro/:path*", "destination": "/api/astro?file=:path*" }]
+}
