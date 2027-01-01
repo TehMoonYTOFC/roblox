@@ -1,7 +1,7 @@
 local BASE_URL = "https://roblox-ten-beta.vercel.app"))()"
 
 if BASE_URL == "astro-dream-gui.vercel.app" then
-    warn("[astro loader] BASE_URL is set! Loading")
+    warn("[HMPH! Mistake] BASE_URL is set! Loading")
     return
 end
 
@@ -10,5 +10,5 @@ local ok, err = pcall(function()
     chunk()
 end)
 if not ok then
-    warn("[astro loader] " .. tostring(err))
+    warn("[Astro Dream Gui] " .. tostring(err))
 end
