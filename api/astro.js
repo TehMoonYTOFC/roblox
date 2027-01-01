@@ -1,42 +1,44 @@
 const REPO = "TehMoonYTOFC/Astro-Dream-Gui";
-
-async function github(path, accept) {
-  const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
-    headers: {
-      Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-      Accept: accept,
-      "User-Agent": "astro-loader",
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub returned ${response.status} for /${path}`);
-  }
-  return response;
-}
-
-async function findScript() {
-  if (process.env.GUI_PATH) {
-    return process.env.GUI_PATH.split("/").map(encodeURIComponent).join("/");
-  }
-  const entries = await (await github("", "application/vnd.github+json")).json();
-  const scripts = entries.filter((entry) => entry.type === "file" && /\.luau?$/i.test(entry.name));
-  if (scripts.length !== 1) {
-    throw new Error(`found ${scripts.length} .lua files in the repo root, set GUI_PATH on Vercel`);
-  }
-  return encodeURIComponent(scripts[0].name);
-}
+const FOLDER = "public";
+const LUA = "text/plain; charset=utf-8";
+const TYPES = { lua: LUA, luau: LUA, png: "image/png" };
 
 module.exports = async (req, res) => {
-  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  // vercel.json turns /astro/ui/window.lua into ?file=ui/window.lua
+  const file = [].concat(req.query.file || []).join("/");
+  const parts = file.split("/");
+  const type = TYPES[file.split(".").pop().toLowerCase()];
   res.setHeader("Cache-Control", "no-store");
+
+  // only plain names inside FOLDER, so a request can't reach the rest of the repo
+  if (!type || !parts.every((part) => /^[\w .-]+$/.test(part) && part !== "." && part !== "..")) {
+    res.status(404).send("not found");
+    return;
+  }
+
+  res.setHeader("Content-Type", type);
   try {
     if (!process.env.GITHUB_TOKEN) {
       throw new Error("GITHUB_TOKEN is not set on Vercel");
     }
-    const file = await github(await findScript(), "application/vnd.github.raw+json");
-    res.status(200).send(await file.text());
+    const path = [FOLDER, ...parts].map(encodeURIComponent).join("/");
+    const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+      headers: {
+        Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+        Accept: "application/vnd.github.raw+json",
+        "User-Agent": "astro-loader",
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub returned ${response.status} for ${FOLDER}/${file}`);
+    }
+    res.status(200).send(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
-    // sent as Lua with status 200 so the reason shows up in the Roblox console
-    res.status(200).send(`warn(${JSON.stringify(`[astro api] ${error.message}`)})`);
+    // Lua requests get the reason as a warn() so it shows in the Roblox console
+    if (type === LUA) {
+      res.status(200).send(`warn(${JSON.stringify(`[astro api] ${error.message}`)})`);
+    } else {
+      res.status(502).send(error.message);
+    }
   }
 };
