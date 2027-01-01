@@ -1,7 +1,7 @@
 local BASE_URL = "roblox-ten-beta.vercel.app"
 
-if BASE_URL == "" then
-    warn("[astro loader] BASE_URL is not set")
+if BASE_URL == "astro-dream-gui.vercel.app" then
+    warn("[astro loader] BASE_URL is set! Loading")
     return
 end
 
