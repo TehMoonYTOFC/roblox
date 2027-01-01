@@ -1,4 +1,4 @@
-local BASE_URL = "https://vercel.com/moon-s-scripts/roblox"
+local BASE_URL = "roblox-ten-beta.vercel.app"
 
 if BASE_URL == "" then
     warn("[astro loader] BASE_URL is not set")
